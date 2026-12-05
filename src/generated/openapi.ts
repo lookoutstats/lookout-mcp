@@ -64,7 +64,90 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The board's name, 1 to 60 characters. */
+                        name: string;
+                        /** @description Vercel project ids with Web Analytics on, from GET /v1/projects. */
+                        siteIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The new board */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The board. */
+                            board: {
+                                /**
+                                 * Format: uuid
+                                 * @description The board's id.
+                                 */
+                                id: string;
+                                /** @description The board's name. */
+                                name: string;
+                                /** @description The board's sites (Vercel project ids). */
+                                siteIds: string[];
+                            };
+                        };
+                    };
+                };
+                /** @description Missing, invalid or revoked API key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The key is read-only: create one with "Allow notes and exports" */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such board (or site on it) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Lookout lost access to a team, or a team changed while saving */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Over a cap (boards, tracked projects), or a project that can't be tracked (Web Analytics off, not on a connected team) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Over 600 requests an hour per key; see Retry-After */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -409,6 +492,190 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    range?: ("24h" | "7d" | "30d") | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Every site in the workspace with visitors, change and speed grade, busiest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The period of the figures: 24h, 7d, 30d or two dates (YYYY-MM-DD..YYYY-MM-DD). */
+                            range: string;
+                            /** @description Every site in the workspace, busiest first. */
+                            sites: {
+                                /** @description The site's Vercel project id. Use it in /v1/sites/{id}/… paths. */
+                                id: string;
+                                /** @description The project's name in Vercel. */
+                                name: string;
+                                /** @description The site's production domain. */
+                                domain: string;
+                                /** @description Unique visitors in the range. */
+                                visitors: number;
+                                /** @description Visitors in the previous period of the same length; null when there is nothing to compare with. */
+                                previousVisitors: number | null;
+                                /** @description Change in visitors against the previous period, in percent (12.5 is +12.5%); null when there is nothing to compare with. */
+                                change: number | null;
+                                /** @description Page views in the range. */
+                                pageviews: number;
+                                /** @description Core Web Vitals from Vercel Speed Insights: p75 of real visitors, production only, for the range. */
+                                speed: {
+                                    /**
+                                     * @description passing when LCP, INP and CLS are all good on every device with samples; else needs_work or poor; off when there are no samples (Speed Insights not on).
+                                     * @enum {string}
+                                     */
+                                    status: "passing" | "needs_work" | "poor" | "off";
+                                    /**
+                                     * @description A to D, by how many of LCP, INP and CLS are good (3 = A … 0 = D), on phones, else desktop; null without Speed Insights data or with under 50 page loads.
+                                     * @enum {string|null}
+                                     */
+                                    grade: "A" | "B" | "C" | "D" | null;
+                                    /**
+                                     * @description mobile or desktop: the device the grade is on; null without a grade.
+                                     * @enum {string|null}
+                                     */
+                                    gradeDevice: "mobile" | "desktop" | null;
+                                };
+                            }[];
+                            /** @description Sites whose figures couldn't be read just now (team access lost or Vercel slow), by domain. */
+                            unavailable: string[];
+                        };
+                    };
+                };
+                /** @description Missing, invalid or revoked API key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Over 600 requests an hour per key; see Retry-After */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sites/{id}/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    range?: ("24h" | "7d" | "30d") | string;
+                };
+                header?: never;
+                path: {
+                    /** @description A site's Vercel project id, from GET /v1/boards/{id}/sites */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The site's busiest 100 pages with their change, and the slowest routes' LCP */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The site. */
+                            site: {
+                                /** @description The site's Vercel project id. */
+                                id: string;
+                                /** @description The project's name in Vercel. */
+                                name: string;
+                                /** @description The site's production domain. */
+                                domain: string;
+                            };
+                            /** @description The period of the figures: 24h, 7d, 30d or two dates (YYYY-MM-DD..YYYY-MM-DD). */
+                            range: string;
+                            /** @description The busiest 100 pages, busiest first. */
+                            pages: {
+                                /** @description The page's path. */
+                                path: string;
+                                /** @description Visitors who saw this page. */
+                                visitors: number;
+                                /** @description Visitors to this page in the previous period of the same length; null when there is nothing to compare with. */
+                                previousVisitors: number | null;
+                                /** @description Change in this page's visitors against the previous period, in percent; null when there is nothing to compare with. */
+                                change: number | null;
+                            }[];
+                            /** @description The slowest routes by LCP, all devices (Speed Insights route patterns such as /blog/[slug]). */
+                            routes: {
+                                /** @description The route, as the app names it (for example /blog/[slug]). */
+                                route: string;
+                                /** @description The route's Largest Contentful Paint at p75, in milliseconds. */
+                                lcpMs: number;
+                                /** @description How many page loads of this route the value comes from. */
+                                samples: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Missing, invalid or revoked API key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such site */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Over 600 requests an hour per key; see Retry-After */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sites/{id}": {
         parameters: {
             query?: never;
@@ -463,6 +730,16 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 status: "passing" | "needs_work" | "poor" | "off";
+                                /**
+                                 * @description A to D, by how many of LCP, INP and CLS are good (3 = A … 0 = D), on phones, else desktop; null without Speed Insights data or with under 50 page loads.
+                                 * @enum {string|null}
+                                 */
+                                grade: "A" | "B" | "C" | "D" | null;
+                                /**
+                                 * @description mobile or desktop: the device the grade is on; null without a grade.
+                                 * @enum {string|null}
+                                 */
+                                gradeDevice: "mobile" | "desktop" | null;
                                 /** @description The values for mobile visitors; null when there are none. */
                                 mobile: {
                                     /** @description Largest Contentful Paint at p75, in milliseconds; null without samples. */
@@ -1087,6 +1364,16 @@ export interface paths {
                                  * @enum {string}
                                  */
                                 status: "passing" | "needs_work" | "poor" | "off";
+                                /**
+                                 * @description A to D, by how many of LCP, INP and CLS are good (3 = A … 0 = D), on phones, else desktop; null without Speed Insights data or with under 50 page loads.
+                                 * @enum {string|null}
+                                 */
+                                grade: "A" | "B" | "C" | "D" | null;
+                                /**
+                                 * @description mobile or desktop: the device the grade is on; null without a grade.
+                                 * @enum {string|null}
+                                 */
+                                gradeDevice: "mobile" | "desktop" | null;
                                 /** @description The values for mobile visitors; null when there are none. */
                                 mobile: {
                                     /** @description Largest Contentful Paint at p75, in milliseconds; null without samples. */
@@ -2194,6 +2481,321 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sites/{id}/campaign-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    range?: ("24h" | "7d" | "30d") | string;
+                };
+                header?: never;
+                path: {
+                    /** @description A site's Vercel project id, from GET /v1/boards/{id}/sites */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Each campaign with spend in the range: its spend, cost per visit and per conversion, and how that compares with the site's median; totals per currency */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The site. */
+                            site: {
+                                /** @description The site's Vercel project id. */
+                                id: string;
+                                /** @description The site's production domain. */
+                                domain: string;
+                            };
+                            /** @description The period of the figures: 24h, 7d, 30d or two dates (YYYY-MM-DD..YYYY-MM-DD). */
+                            range: string;
+                            /**
+                             * @description open, snoozed or resolved.
+                             * @enum {string}
+                             */
+                            status: "ok" | "plan_required";
+                            /**
+                             * @description Where the campaigns come from: utm (Vercel's UTM tags, with Web Analytics Plus or Enterprise), events (the site's campaign custom event) or platform (no Plus: the ad platform of the referrer).
+                             * @enum {string}
+                             */
+                            mode: "utm" | "events" | "platform";
+                            /** @description The site's goal, a Vercel custom event; null when the site has no goal. */
+                            goal: string | null;
+                            /** @description One row per campaign and source. */
+                            campaigns: {
+                                /** @description The utm_campaign value. In platform mode, the ad platform. */
+                                campaign: string;
+                                /**
+                                 * @description Where the money went: google, meta, linkedin, tiktok or other.
+                                 * @enum {string}
+                                 */
+                                platform: "google" | "meta" | "linkedin" | "tiktok" | "other";
+                                /**
+                                 * @description ILS, USD, EUR or GBP.
+                                 * @enum {string}
+                                 */
+                                currency: "USD" | "EUR" | "GBP" | "ILS";
+                                /** @description Spent in the range: a month's spend spread over its days, in currency. */
+                                spend: number;
+                                /**
+                                 * @description month (a calendar month) or 30d (30 days from periodStart).
+                                 * @enum {string}
+                                 */
+                                period: "month" | "30d";
+                                /** @description The latest period's full amount, as entered. */
+                                period_amount: number;
+                                /** @description The amount repeats every month until it's changed. */
+                                repeat_monthly: boolean;
+                                /** @description Visitors from this campaign and source. */
+                                visitors: number;
+                                /** @description Goal conversions from this campaign and source; null when the site has no goal. */
+                                conversions: number | null;
+                                /** @description Spend ÷ visitors; null without visitors. */
+                                cost_per_visit: number | null;
+                                /** @description Spend ÷ goal conversions; null without a goal or without conversions. */
+                                cost_per_conversion: number | null;
+                                /** @description Cost per conversion ÷ the median of the site's campaigns in the same currency. */
+                                vs_median: number | null;
+                                /**
+                                 * @description high at 2× the median or more, best at 0.7× or less, else null.
+                                 * @enum {string|null}
+                                 */
+                                flag: "high" | "best" | null;
+                            }[];
+                            /** @description The site's spend per currency (amounts are never converted). */
+                            totals: {
+                                /**
+                                 * @description ILS, USD, EUR or GBP.
+                                 * @enum {string}
+                                 */
+                                currency: "USD" | "EUR" | "GBP" | "ILS";
+                                /** @description Spent in the range, in currency. */
+                                spend: number;
+                                /** @description Unique visitors in the range. */
+                                visitors: number;
+                                /** @description Goal conversions in the range; null when the site has no goal. */
+                                conversions: number | null;
+                                /** @description Spend ÷ visitors. */
+                                cost_per_visit: number | null;
+                                /** @description Spend ÷ goal conversions; null without a goal. */
+                                cost_per_conversion: number | null;
+                                /** @description The median cost per conversion of this currency's campaigns. */
+                                median_cost_per_conversion: number | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Missing, invalid or revoked API key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such site */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Over 600 requests an hour per key; see Retry-After */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Every Vercel project on the workspace's connected teams: whether Web Analytics is on and whether it's on a board */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Every Vercel project on the workspace's connected teams, those on a board first. */
+                            projects: {
+                                /** @description The item's id, kind:domain. */
+                                id: string;
+                                /** @description The project's name in Vercel. */
+                                name: string;
+                                /** @description The site's production domain. */
+                                domain: string | null;
+                                /** @description The Vercel team the project is on. */
+                                team: string | null;
+                                /** @description Web Analytics is on: only these can go on a board. */
+                                analyticsEnabled: boolean;
+                                /** @description The project is on a board already. */
+                                tracked: boolean;
+                            }[];
+                            /** @description Sites whose figures couldn't be read just now (team access lost or Vercel slow), by domain. */
+                            unavailable: string[];
+                        };
+                    };
+                };
+                /** @description Missing, invalid or revoked API key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Over 600 requests an hour per key; see Retry-After */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/boards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description A board's id from GET /v1/boards, or its exact name (case-insensitive) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description A new name, 1 to 60 characters. */
+                        name?: string;
+                        /** @description Vercel project ids to add, from GET /v1/projects. */
+                        addSiteIds?: string[];
+                        /** @description Site ids to take off the board. */
+                        removeSiteIds?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The board as saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The board. */
+                            board: {
+                                /**
+                                 * Format: uuid
+                                 * @description The board's id.
+                                 */
+                                id: string;
+                                /** @description The board's name. */
+                                name: string;
+                                /** @description The board's sites after the change. */
+                                siteIds: string[];
+                            };
+                        };
+                    };
+                };
+                /** @description Missing, invalid or revoked API key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The key is read-only: create one with "Allow notes and exports" */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such board (or site on it) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Lookout lost access to a team, or a team changed while saving */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Over a cap (boards, tracked projects), or a project that can't be tracked (Web Analytics off, not on a connected team) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Over 600 requests an hour per key; see Retry-After */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
     "/v1/alerts": {
         parameters: {
             query?: never;
@@ -2283,6 +2885,280 @@ export interface paths {
             };
         };
         put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The board's id or exact name. */
+                        board: string;
+                        /**
+                         * @description visitors, pageviews or pages_per_visit.
+                         * @default visitors
+                         * @enum {string}
+                         */
+                        metric?: "visitors" | "pageviews" | "pages_per_visit";
+                        /**
+                         * @description drop or rise.
+                         * @enum {string}
+                         */
+                        direction: "drop" | "rise";
+                        /** @description The change that fires it, in percent (5 to 95), week on week. */
+                        threshold: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The alert: Lookout emails the workspace's owners when the board's figure moves by the threshold */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The alert: Lookout emails the workspace's owners when it fires. */
+                            alert: {
+                                /**
+                                 * Format: uuid
+                                 * @description The item's id, kind:domain.
+                                 */
+                                id: string;
+                                /** @description The board. */
+                                board: {
+                                    /**
+                                     * Format: uuid
+                                     * @description The board's id.
+                                     */
+                                    id: string;
+                                    /** @description The board's name. */
+                                    name: string;
+                                };
+                                /**
+                                 * @description visitors, pageviews or pages_per_visit.
+                                 * @enum {string}
+                                 */
+                                metric: "visitors" | "pageviews" | "pages_per_visit";
+                                /**
+                                 * @description drop or rise.
+                                 * @enum {string}
+                                 */
+                                direction: "drop" | "rise";
+                                /** @description The change, in percent, that fires the alert. */
+                                threshold: number;
+                                /** @description Whether the rule is on. */
+                                enabled: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Missing, invalid or revoked API key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The key is read-only: create one with "Allow notes and exports" */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such board (or site on it) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The workspace has 20 alerts already */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Over 600 requests an hour per key; see Retry-After */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/alerts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description An alert's id from GET /v1/alerts */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing, invalid or revoked API key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The key is read-only: create one with "Allow notes and exports" */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such board (or site on it) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Over 600 requests an hour per key; see Retry-After */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/boards/{id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description A board's id from GET /v1/boards, or its exact name (case-insensitive) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Whether the rule is on. */
+                        enabled: boolean;
+                        /**
+                         * @description Days until the link stops working, from now: 7, 30 or never (the default).
+                         * @enum {string}
+                         */
+                        expiry?: "7" | "30" | "never";
+                    };
+                };
+            };
+            responses: {
+                /** @description The board's read-only link: on with its URL, or off */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The board. */
+                            board: {
+                                /**
+                                 * Format: uuid
+                                 * @description The board's id.
+                                 */
+                                id: string;
+                                /** @description The board's name. */
+                                name: string;
+                            };
+                            /** @description Whether the rule is on. */
+                            enabled: boolean;
+                            /**
+                             * Format: uri
+                             * @description The download link.
+                             */
+                            url: string | null;
+                            /**
+                             * Format: date-time
+                             * @description When the link stops working, 5 minutes after it was made (ISO 8601).
+                             */
+                            expiresAt: string | null;
+                            /** @description The link asks for a password (set in the app). */
+                            hasPassword: boolean;
+                        };
+                    };
+                };
+                /** @description Missing, invalid or revoked API key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The key is read-only: create one with "Allow notes and exports" */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such board (or site on it) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Over 600 requests an hour per key; see Retry-After */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;

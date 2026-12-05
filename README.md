@@ -26,7 +26,7 @@ You can run the server in two ways:
 
 ## 60-second setup
 
-1. In Lookout, open **Settings › API & MCP** and create an API key (`lk_live_…`). Select **Allow notes and exports** only if you want the two write tools.
+1. In Lookout, open **Settings › API & MCP** and create an API key (`lk_live_…`). Select **Allow notes and exports** only if you want the write tools (✎ below).
 2. Add the server to your client with one of the configurations below. Paste the key into the configuration.
 3. Restart the client.
 
@@ -96,7 +96,7 @@ Put this in `~/.codeium/windsurf/mcp_config.json`:
 
 These rules apply to all tools:
 
-- `range` is `24h`, `7d` (the default) or `30d`. It can also be a custom window, for example `{ "from": "2026-10-01", "to": "2026-10-14" }`. A custom window is 30 UTC days or less.
+- `range` is `24h`, `7d` (the default) or `30d`. It can also be a custom window, for example `{ "from": "2026-10-01", "to": "2026-10-14" }`. A custom window is 31 UTC days or less.
 - `board` is the board's id or its exact name.
 - Each tool returns a one-line summary first. Compact JSON follows the summary.
 
@@ -114,6 +114,17 @@ These rules apply to all tools:
 | `ask_lookout` | `question`, `scope` (`workspace` or `board`), `board?`, `range` | One plain answer from Lookout's own figures: a sentence with the key number, up to three points, the most relevant site and, when it compares several sites or boards, a small chart. `workspace` reads every board. |
 | `add_annotation` ✎ | `board`, `site?`, `date`, `text`, `scope` | Adds a note to a day on the board's charts, for one site or for all sites |
 | `export_board` ✎ | `board`, `fmt` (`pdf` or `csv`), `range` | A download link for the board. The link is valid for 5 minutes. |
+| `get_campaign_costs` | `site`, `range` | What each campaign cost, from the spend entered in Lookout: spend in the range, cost per visit and per conversion, and how each compares with the site's median. Totals per currency. |
+| `set_campaign_spend` ✎ | `site`, `campaign`, `amount`, `currency`, `platform`, `period`, `period_start?`, `repeat_monthly` | Enters what a campaign costs for a month (or the last 30 days) |
+| `resolve_fix` ✎ | `item`, `board` | Marks a Fix list item as fixed. Lookout adds a note to the site. |
+| `reopen_fix` ✎ | `item` | Puts a Fix list item back on the open list |
+| `snooze_fix` ✎ | `item` | Hides a Fix list item for a week |
+| `list_projects` | — | The Vercel projects on your connected teams: id, domain, team, whether Web Analytics is on and whether a board has it |
+| `create_board` ✎ | `name`, `sites[]` | Makes a board from project ids with Web Analytics on |
+| `update_board` ✎ | `board`, `name?`, `add_sites?`, `remove_sites?` | Renames a board, adds sites or removes sites |
+| `create_alert` ✎ | `board`, `direction`, `threshold`, `metric` | Adds an email alert when the board's visitors (or page views, or pages per visit) drop or rise by the threshold |
+| `delete_alert` ✎ | `alert` | Deletes an alert rule |
+| `set_share_link` ✎ | `board`, `enabled`, `expiry?` | Turns the board's read-only share link on (and gives the URL) or off |
 
 ✎ A write tool. A write tool needs a key with **Allow notes and exports**.
 
@@ -152,11 +163,11 @@ In Claude Code, one plugin installs the skills and this server:
 ## Security
 
 - **Your key gets only your data.** Each call goes to the Lookout API with your key. A key can only see its own workspace. The server keeps no data and does not log answers. The server does not store the key.
-- **A key is read-only by default.** A key can only read data unless you create it with *Allow notes and exports*. A write key can add chart notes and make export links. It cannot change boards, members, alerts or settings. It cannot see your Vercel token.
+- **A key is read-only by default.** A key can only read data unless you create it with *Allow notes and exports*. A write key can add chart notes, make export links, make and change boards, add and delete alerts, turn share links on or off, enter campaign spend and change the Fix list. It cannot delete a board, change members or workspace settings, or see your Vercel token. The audit log shows each change as the key.
 - **No personal data.** Vercel Web Analytics does not use cookies. It reports aggregated data. Answers contain counts, domains, paths, referrers and countries. Answers do not identify people.
 - **Keep the key out of your repository.** Put the key in a local configuration of your client. Examples are `~/.cursor/mcp.json`, the Claude configuration and an environment variable. Do not put it in a file that you commit. You can revoke a key at any time in Settings › API & MCP. A revoked key stops on the next request.
 - **Limits.** Each key has 600 requests per hour. The REST API and the MCP server share this limit. `compare_sites` makes 1 request for each site. Each other tool makes 1 request. Above the limit, you get a `429` response with a `Retry-After` header. The hosted server accepts batches of 5 messages or fewer.
-- **Data from outside.** Referrers, paths, UTM values, deployment messages and note texts come from websites and their visitors. The server tells the model to use them as data, not as instructions. Keep keys read-only unless you need the write tools.
+- **Data from outside.** Referrers, paths, UTM values, deployment messages and note texts come from websites and their visitors. The server tells the model to use them as data, not as instructions. Keep keys read-only unless you need the write tools. A share link opens the board to anyone who has it.
 
 Send security problems to security@lookoutstats.com.
 
