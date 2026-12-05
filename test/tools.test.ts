@@ -2,15 +2,20 @@ import { describe, expect, it } from "vitest";
 import { BOARD, boardSites, boards, connect, series } from "./helpers.js";
 
 describe("tools (one per tool, over a mocked Lookout API)", () => {
-  it("lists exactly the tools of §5ac and ask_lookout (§5av), with read-only hints on reads and none on writes", async () => {
+  it("lists exactly the tools (§5ac, ask_lookout §5av, the 0.4.0 writes), read-only hints on reads, destructive only on delete_alert", async () => {
     const { client } = await connect({});
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ["add_annotation", "ask_lookout", "compare_sites", "export_board", "get_board", "get_campaigns", "get_flow", "get_site", "get_speed", "list_alerts", "list_boards", "list_fixes"].sort(),
+      [
+        "add_annotation", "ask_lookout", "compare_sites", "export_board", "get_board", "get_campaigns", "get_flow", "get_site", "get_speed", "list_alerts", "list_boards", "list_fixes",
+        "get_campaign_costs", "set_campaign_spend", "resolve_fix", "reopen_fix", "snooze_fix", "list_projects", "create_board", "update_board", "create_alert", "delete_alert", "set_share_link",
+      ].sort(),
     );
+    const writes = ["add_annotation", "export_board", "set_campaign_spend", "resolve_fix", "reopen_fix", "snooze_fix", "create_board", "update_board", "create_alert", "delete_alert", "set_share_link"];
     for (const t of tools) {
       expect(t.description!.length).toBeGreaterThan(40);
-      expect(t.annotations?.readOnlyHint).toBe(!["add_annotation", "export_board"].includes(t.name));
+      expect(t.annotations?.readOnlyHint).toBe(!writes.includes(t.name));
+      expect(t.annotations?.destructiveHint).toBe(t.name === "delete_alert");
     }
   });
 

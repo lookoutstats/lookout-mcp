@@ -4,12 +4,12 @@ import type { paths } from "./generated/openapi.js";
 export const DEFAULT_BASE_URL = "https://api.lookoutstats.com/v1";
 
 type JsonOf<R> = R extends { content: { "application/json": infer T } } ? T : never;
-type Answer<P extends keyof paths, M extends "get" | "post", S extends number> = paths[P][M] extends { responses: infer Rs }
+type Answer<P extends keyof paths, M extends "get" | "post" | "put" | "patch", S extends number> = paths[P][M] extends { responses: infer Rs }
   ? S extends keyof Rs
     ? JsonOf<Rs[S]>
     : never
   : never;
-type Body<P extends keyof paths> = paths[P]["post"] extends { requestBody?: { content: { "application/json": infer B } } } ? B : never;
+type Body<P extends keyof paths, M extends "post" | "put" | "patch" = "post"> = paths[P][M] extends { requestBody?: { content: { "application/json": infer B } } } ? B : never;
 
 export type BoardList = Answer<"/v1/boards", "get", 200>;
 export type BoardSites = Answer<"/v1/boards/{id}/sites", "get", 200>;
@@ -32,6 +32,18 @@ export type Alerts = Answer<"/v1/alerts", "get", 200>;
 export type AskAnswer = Answer<"/v1/ask", "post", 200>;
 export type AskInput = Body<"/v1/ask">;
 export type Device = "all" | "mobile" | "desktop";
+export type CampaignCosts = Answer<"/v1/sites/{id}/campaign-costs", "get", 200>;
+export type CampaignSpend = Answer<"/v1/sites/{id}/campaigns/{utm}/spend", "put", 200>;
+export type SpendInput = Body<"/v1/sites/{id}/campaigns/{utm}/spend", "put">;
+export type FixState = Answer<"/v1/fixes/{itemId}/resolve", "post", 200>;
+export type Projects = Answer<"/v1/projects", "get", 200>;
+export type BoardSaved = Answer<"/v1/boards", "post", 201>;
+export type BoardInput = Body<"/v1/boards">;
+export type BoardPatch = Body<"/v1/boards/{id}", "patch">;
+export type AlertSaved = Answer<"/v1/alerts", "post", 201>;
+export type AlertInput = Body<"/v1/alerts">;
+export type ShareState = Answer<"/v1/boards/{id}/share", "put", 200>;
+export type ShareInput = Body<"/v1/boards/{id}/share", "put">;
 
 /** An error answer from the API: its HTTP status, error code and message, and for a 429 when to retry. */
 export class LookoutApiError extends Error {
@@ -86,7 +98,7 @@ export function createClient(opts: ClientOptions) {
   const timeoutMs = opts.timeoutMs ?? 25_000;
   let refused: LookoutApiError | null = null;
 
-  async function request<T>(method: "GET" | "POST", path: string, query?: Record<string, string | undefined>, body?: unknown): Promise<T> {
+  async function request<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, query?: Record<string, string | undefined>, body?: unknown): Promise<T> {
     if (refused) throw refused;
     const url = new URL(base + path);
     for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined) url.searchParams.set(k, v);
@@ -103,7 +115,7 @@ export function createClient(opts: ClientOptions) {
       throw err;
     }
     if (res.ok) {
-      const data = (await res.json()) as T;
+      const data = (res.status === 204 ? null : await res.json()) as T;
       opts.onSuccess?.();
       return data;
     }
@@ -138,5 +150,16 @@ export function createClient(opts: ClientOptions) {
     siteCampaigns: (site: string, range: string) => request<SiteCampaigns>("GET", `/sites/${enc(site)}/campaigns`, { range }),
     alerts: () => request<Alerts>("GET", "/alerts"),
     ask: (input: AskInput) => request<AskAnswer>("POST", "/ask", undefined, input),
+    campaignCosts: (site: string, range: string) => request<CampaignCosts>("GET", `/sites/${enc(site)}/campaign-costs`, { range }),
+    setCampaignSpend: (site: string, campaign: string, input: SpendInput) => request<CampaignSpend>("PUT", `/sites/${enc(site)}/campaigns/${enc(campaign)}/spend`, undefined, input),
+    resolveFix: (item: string, board: string, range?: string) => request<FixState>("POST", `/fixes/${enc(item)}/resolve`, undefined, { boardId: board, ...(range ? { range } : {}) }),
+    reopenFix: (item: string) => request<FixState>("POST", `/fixes/${enc(item)}/reopen`),
+    snoozeFix: (item: string) => request<FixState>("POST", `/fixes/${enc(item)}/snooze`),
+    projects: () => request<Projects>("GET", "/projects"),
+    createBoard: (input: BoardInput) => request<BoardSaved>("POST", "/boards", undefined, input),
+    updateBoard: (board: string, patch: BoardPatch) => request<BoardSaved>("PATCH", `/boards/${enc(board)}`, undefined, patch),
+    createAlert: (input: AlertInput) => request<AlertSaved>("POST", "/alerts", undefined, input),
+    deleteAlert: (id: string) => request<null>("DELETE", `/alerts/${enc(id)}`),
+    setShare: (board: string, input: ShareInput) => request<ShareState>("PUT", `/boards/${enc(board)}/share`, undefined, input),
   };
 }
