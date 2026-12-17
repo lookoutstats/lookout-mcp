@@ -4,5 +4,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "public",
   "functions": { "api/index.js": { "maxDuration": 30 } },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
+  "rewrites": [
+    { "source": "/.well-known/:doc(oauth-protected-resource|oauth-authorization-server)/:rest*", "destination": "https://api.lookoutstats.com/mcp-oauth/.well-known/:doc/:rest*" },
+    { "source": "/.well-known/:doc(oauth-protected-resource|oauth-authorization-server)", "destination": "https://api.lookoutstats.com/mcp-oauth/.well-known/:doc" },
+    { "source": "/oauth/:step(register|authorize|token|revoke)", "destination": "https://api.lookoutstats.com/mcp-oauth/oauth/:step" },
+    { "source": "/(.*)", "destination": "/api" }
+  ]
 }

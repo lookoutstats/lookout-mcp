@@ -17,11 +17,18 @@ export interface HttpHandlerOptions {
   /** The Lookout REST API (default https://api.lookoutstats.com/v1). */
   baseUrl?: string;
   fetch?: typeof fetch;
+  /**
+   * Where a client finds the sign-in (RFC 9728 protected resource metadata), for the hosted server: Claude, ChatGPT and
+   * other apps then connect with a Lookout sign-in instead of a key. A 401 names it in WWW-Authenticate.
+   */
+  resourceMetadataUrl?: string;
 }
 
 const MCP_PATHS = new Set(["/", "/mcp"]);
 /** An API key as Lookout makes them: "lk_live_" and 24 letters and digits. */
 const API_KEY = /^lk_live_[A-Za-z0-9]{24}$/;
+/** A connected app's access token from the Lookout sign-in (hosted server): "lk_app_" and 43 base64url characters. */
+const APP_TOKEN = /^lk_app_[A-Za-z0-9_-]{43}$/;
 /** JSON-RPC batches (dropped from MCP in 2025-06-18) are capped, so one request can't fan out into many API calls. */
 const MAX_BATCH = 5;
 export const MAX_BODY_BYTES = 1_000_000;
@@ -43,10 +50,12 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS, ...headers } });
 }
 
-const UNAUTHORIZED_HEADERS = { "WWW-Authenticate": 'Bearer realm="Lookout", error="invalid_token"' };
-
 /** A fetch-style handler: `(request) => response`, for Vercel functions, Node, Bun, Deno or any Web-standard server. */
 export function createHttpHandler(opts: HttpHandlerOptions = {}): (req: Request) => Promise<Response> {
+  const UNAUTHORIZED_HEADERS = {
+    "WWW-Authenticate": opts.resourceMetadataUrl ? `Bearer resource_metadata="${opts.resourceMetadataUrl}"` : 'Bearer realm="Lookout", error="invalid_token"',
+  };
+  const accepted = (token: string) => API_KEY.test(token) || (!!opts.resourceMetadataUrl && APP_TOKEN.test(token));
   return async function handle(req: Request): Promise<Response> {
     const path = new URL(req.url).pathname.replace(/\/+$/, "") || "/";
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -62,8 +71,8 @@ export function createHttpHandler(opts: HttpHandlerOptions = {}): (req: Request)
     } catch {
       return json(rpcError(null, -32700, "Parse error"), 400);
     }
-    if (!apiKey) return json(rpcError(body, -32001, "Missing API key: send Authorization: Bearer lk_live_… or X-Lookout-Api-Key: lk_live_… (Lookout → Settings › API & MCP)"), 401, UNAUTHORIZED_HEADERS);
-    if (!API_KEY.test(apiKey)) return json(rpcError(body, -32001, "That isn't a Lookout API key (lk_live_ and 24 letters and digits)"), 401, UNAUTHORIZED_HEADERS);
+    if (!apiKey) return json(rpcError(body, -32001, "Missing API key: send Authorization: Bearer lk_live_… or X-Lookout-Api-Key: lk_live_… (Lookout → Settings › Apps & API)"), 401, UNAUTHORIZED_HEADERS);
+    if (!accepted(apiKey)) return json(rpcError(body, -32001, "That isn't a Lookout API key (lk_live_ and 24 letters and digits)"), 401, UNAUTHORIZED_HEADERS);
     if (Array.isArray(body) && (body.length === 0 || body.length > MAX_BATCH)) return json(rpcError(null, -32600, `A batch holds 1 to ${MAX_BATCH} messages`), 400);
 
     // The first 401 or 429 from the API, to pass on as this response's status.
