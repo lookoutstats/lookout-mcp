@@ -106,6 +106,9 @@ These rules apply to all tools:
 
 | Tool | Arguments | Result |
 |---|---|---|
+| `get_page` | `path`, `site?`, `range?` | One page before a coding agent edits it: visitors in 7 (or 30) days and the change, its rank and whether it is a top-5 page, goal events on this page (sites with a goal), speed (sites with Speed Insights) and the last production deploy. `path` is a URL path or a Next.js file such as `app/pricing/page.tsx`. `range` here is `7d` or `30d` only. |
+| `get_deploy_impact` | `site?`, `deploy?` | What a production deploy changed: the site after 24 hours, and each page after 7 days (7 days before against 7 after, at least 30 visitors in each). Before day 7, the page numbers are early, with no verdict. |
+| `list_regressions` | `board` or `site`, `range?` | Pages and sites that got worse (visitors down 25% or more, or a lower speed grade), by visitors affected. `range` is `24h`, `7d` or `30d`. |
 | `list_boards` | — | The boards in the workspace, with their ids and site counts |
 | `get_board` | `board`, `range` | All sites on a board. For each site: visitors, change against the previous period, page views, pages per visit, top source and country, conversions |
 | `get_site` | `site`, `range`, `board?` | One site in detail. It shows visitors per day (or per hour), top referrers, countries and pages, production deployments and Core Web Vitals. With `board`, it also shows the notes. |

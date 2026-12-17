@@ -37,6 +37,9 @@ export type CampaignSpend = Answer<"/v1/sites/{id}/campaigns/{utm}/spend", "put"
 export type SpendInput = Body<"/v1/sites/{id}/campaigns/{utm}/spend", "put">;
 export type FixState = Answer<"/v1/fixes/{itemId}/resolve", "post", 200>;
 export type Projects = Answer<"/v1/projects", "get", 200>;
+export type PageAnswer = Answer<"/v1/page", "get", 200>;
+export type DeployImpact = Answer<"/v1/deploy-impact", "get", 200>;
+export type Regressions = Answer<"/v1/regressions", "get", 200>;
 export type BoardSaved = Answer<"/v1/boards", "post", 201>;
 export type BoardInput = Body<"/v1/boards">;
 export type BoardPatch = Body<"/v1/boards/{id}", "patch">;
@@ -98,12 +101,17 @@ export function createClient(opts: ClientOptions) {
   const timeoutMs = opts.timeoutMs ?? 25_000;
   let refused: LookoutApiError | null = null;
 
-  async function request<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, query?: Record<string, string | undefined>, body?: unknown): Promise<T> {
+  /**
+   * `tool` names the MCP tool the request answers (X-Lookout-Tool): Lookout lists the calls of get_page,
+   * get_deploy_impact, list_regressions, get_board and get_site in Settings › Apps & API as recent agent checks.
+   */
+  async function request<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, query?: Record<string, string | undefined>, body?: unknown, tool?: string): Promise<T> {
     if (refused) throw refused;
     const url = new URL(base + path);
     for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined) url.searchParams.set(k, v);
     const headers: Record<string, string> = { Authorization: `Bearer ${opts.apiKey}`, Accept: "application/json" };
     if (opts.userAgent) headers["User-Agent"] = opts.userAgent;
+    if (tool) headers["X-Lookout-Tool"] = tool;
     if (body !== undefined) headers["Content-Type"] = "application/json";
     const timeout = AbortSignal.timeout(timeoutMs);
     const signal = opts.signal ? AbortSignal.any([timeout, opts.signal]) : timeout;
@@ -134,7 +142,7 @@ export function createClient(opts: ClientOptions) {
 
   return {
     listBoards: () => request<BoardList>("GET", "/boards"),
-    boardSites: (board: string, range: string) => request<BoardSites>("GET", `/boards/${enc(board)}/sites`, { range }),
+    boardSites: (board: string, range: string, tool?: string) => request<BoardSites>("GET", `/boards/${enc(board)}/sites`, { range }, undefined, tool),
     boardFlow: (board: string, range: string) => request<BoardFlow>("GET", `/boards/${enc(board)}/flow`, { range }),
     boardFixes: (board: string, range: string, status?: FixStatus) => request<BoardFixes>("GET", `/boards/${enc(board)}/fixes`, { range, status }),
     boardNotes: (board: string, site?: string, range?: string) => request<BoardNotes>("GET", `/boards/${enc(board)}/annotations`, { site, range }),
@@ -142,7 +150,13 @@ export function createClient(opts: ClientOptions) {
     exportBoard: (board: string, input: ExportInput) => request<BoardExport>("POST", `/boards/${enc(board)}/export`, undefined, input),
     site: (site: string, range: string) => request<SiteDetail>("GET", `/sites/${enc(site)}`, { range }),
     /** One site in depth in one request (series, breakdowns, deployments, speed and, with a board, its notes). */
-    siteOverview: (site: string, range: string, board?: string) => request<SiteOverview>("GET", `/sites/${enc(site)}/overview`, { range, board }),
+    siteOverview: (site: string, range: string, board?: string, tool?: string) => request<SiteOverview>("GET", `/sites/${enc(site)}/overview`, { range, board }, undefined, tool),
+    /** One page of a site, for a coding agent before it edits it (Lookout 2026-12-17). */
+    page: (q: { site?: string; path: string; range?: "7d" | "30d" }) => request<PageAnswer>("GET", "/page", q, undefined, "get_page"),
+    /** What a production deploy changed: the site in 24 hours, each page in 7 days. */
+    deployImpact: (q: { site?: string; deploy?: string }) => request<DeployImpact>("GET", "/deploy-impact", q, undefined, "get_deploy_impact"),
+    /** Pages and sites that got worse, by visitors affected. */
+    regressions: (q: { board?: string; site?: string; range?: "24h" | "7d" | "30d" }) => request<Regressions>("GET", "/regressions", q, undefined, "list_regressions"),
     siteSeries: (site: string, range: string) => request<SiteSeries>("GET", `/sites/${enc(site)}/series`, { range }),
     siteBreakdowns: (site: string, range: string) => request<SiteBreakdowns>("GET", `/sites/${enc(site)}/breakdowns`, { range }),
     siteDeployments: (site: string, range: string) => request<SiteDeployments>("GET", `/sites/${enc(site)}/deployments`, { range }),

@@ -13,6 +13,8 @@ export interface Call {
   query: Record<string, string>;
   body: unknown;
   auth: string | null;
+  /** X-Lookout-Tool: the MCP tool a request answers, or null. */
+  tool: string | null;
 }
 
 type Route = (call: Call) => unknown | Response;
@@ -30,6 +32,7 @@ export function mockApi(routes: Record<string, Route>) {
       query: Object.fromEntries(url.searchParams),
       body: init?.body ? JSON.parse(String(init.body)) : undefined,
       auth: new Headers(init?.headers).get("authorization"),
+      tool: new Headers(init?.headers).get("x-lookout-tool"),
     };
     calls.push(call);
     const route = Object.entries(routes).find(([k]) => {
