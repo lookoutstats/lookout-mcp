@@ -24,9 +24,13 @@ You can run the server in two ways:
 - **Hosted**, over Streamable HTTP: `https://mcp.lookoutstats.com`
 - **Local**, over stdio: `npx lookout-mcp`
 
+## Sign in without a key (hosted)
+
+Claude, ChatGPT, Cursor, VS Code and Claude Code can connect to `https://mcp.lookoutstats.com` with a Lookout sign-in (OAuth). Add the address in the app. The app opens Lookout, and you sign in and click **Allow**. In Lookout, **Settings › Apps & API** gives the steps for each app. A connected app can read, and it can pin notes and export boards only if you allow that. Use an API key for the other write tools.
+
 ## 60-second setup
 
-1. In Lookout, open **Settings › API & MCP** and create an API key (`lk_live_…`). Select **Allow notes and exports** only if you want the write tools (✎ below).
+1. In Lookout, open **Settings › Apps & API** and create an API key (`lk_live_…`). Select **Allow notes and exports** only if you want the write tools (✎ below).
 2. Add the server to your client with one of the configurations below. Paste the key into the configuration.
 3. Restart the client.
 
@@ -165,7 +169,7 @@ In Claude Code, one plugin installs the skills and this server:
 - **Your key gets only your data.** Each call goes to the Lookout API with your key. A key can only see its own workspace. The server keeps no data and does not log answers. The server does not store the key.
 - **A key is read-only by default.** A key can only read data unless you create it with *Allow notes and exports*. A write key can add chart notes, make export links, make and change boards, add and delete alerts, turn share links on or off, enter campaign spend and change the Fix list. It cannot delete a board, change members or workspace settings, or see your Vercel token. The audit log shows each change as the key.
 - **No personal data.** Vercel Web Analytics does not use cookies. It reports aggregated data. Answers contain counts, domains, paths, referrers and countries. Answers do not identify people.
-- **Keep the key out of your repository.** Put the key in a local configuration of your client. Examples are `~/.cursor/mcp.json`, the Claude configuration and an environment variable. Do not put it in a file that you commit. You can revoke a key at any time in Settings › API & MCP. A revoked key stops on the next request.
+- **Keep the key out of your repository.** Put the key in a local configuration of your client. Examples are `~/.cursor/mcp.json`, the Claude configuration and an environment variable. Do not put it in a file that you commit. You can revoke a key at any time in Settings › Apps & API. A revoked key stops on the next request.
 - **Limits.** Each key has 600 requests per hour. The REST API and the MCP server share this limit. `compare_sites` makes 1 request for each site. Each other tool makes 1 request. Above the limit, you get a `429` response with a `Retry-After` header. The hosted server accepts batches of 5 messages or fewer.
 - **Data from outside.** Referrers, paths, UTM values, deployment messages and note texts come from websites and their visitors. The server tells the model to use them as data, not as instructions. Keep keys read-only unless you need the write tools. A share link opens the board to anyone who has it.
 

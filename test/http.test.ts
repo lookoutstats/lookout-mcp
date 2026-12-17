@@ -112,4 +112,18 @@ describe("the Streamable HTTP entry", () => {
     expect((await handle(new Request(URL_, { method: "OPTIONS" }))).status).toBe(204);
     expect((await handle(new Request(URL_, { method: "POST", body: "{", headers: { Authorization: `Bearer ${KEY}` } }))).status).toBe(400);
   });
+
+  it("hosted: takes a Lookout sign-in token, and its 401 points apps to the sign-in", async () => {
+    const api = mockApi({ "GET /boards": () => boards });
+    const META = "https://mcp.lookoutstats.com/.well-known/oauth-protected-resource";
+    const hosted = createHttpHandler({ baseUrl: "https://api.test/v1", fetch: api.fetch, resourceMetadataUrl: META });
+    const token = `lk_app_${"b".repeat(43)}`;
+    expect((await hosted(post(call("list_boards"), token))).status).toBe(200);
+    expect(api.calls[0]).toMatchObject({ auth: `Bearer ${token}` });
+    const none = await hosted(post(call("list_boards"), null));
+    expect(none.status).toBe(401);
+    expect(none.headers.get("www-authenticate")).toBe(`Bearer resource_metadata="${META}"`);
+    // Without the sign-in (npx lookout-mcp-http), only API keys.
+    expect((await createHttpHandler({ baseUrl: "https://api.test/v1", fetch: api.fetch })(post(call("list_boards"), token))).status).toBe(401);
+  });
 });
