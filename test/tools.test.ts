@@ -8,6 +8,7 @@ describe("tools (one per tool, over a mocked Lookout API)", () => {
     expect(tools.map((t) => t.name).sort()).toEqual(
       [
         "add_annotation", "ask_lookout", "compare_sites", "export_board", "get_board", "get_campaigns", "get_flow", "get_site", "get_speed", "list_alerts", "list_boards", "list_fixes",
+        "get_page", "get_deploy_impact", "list_regressions",
         "get_campaign_costs", "set_campaign_spend", "resolve_fix", "reopen_fix", "snooze_fix", "list_projects", "create_board", "update_board", "create_alert", "delete_alert", "set_share_link",
       ].sort(),
     );
@@ -209,5 +210,22 @@ describe("tools (one per tool, over a mocked Lookout API)", () => {
     await tool("ask_lookout", { question: "What dropped?", scope: "board", board: "Clients", range: "30d" });
     expect(calls.at(-1)!.body).toEqual({ question: "What dropped?", scope: "board", board: "Clients", range: "30d" });
   });
-});
 
+  it("get_page, get_deploy_impact and list_regressions call the API with their tool named, and lead with its summary", async () => {
+    const page = { summary: "/pricing on northwind.io: 1,240 visitors in 7 days.", site: { id: "prj_1", domain: "northwind.io" }, path: "/pricing" };
+    const impact = { summary: "Deploy main on northwind.io: too early.", site: { id: "prj_1", domain: "northwind.io" } };
+    const regs = { summary: "2 regressions.", regressions: [] };
+    const { tool, calls } = await connect({
+      "GET /page": () => page,
+      "GET /deploy-impact": () => impact,
+      "GET /regressions": () => regs,
+    });
+    expect((await tool("get_page", { site: "northwind.io", path: "app/pricing/page.tsx" })).summary).toBe(page.summary);
+    expect(calls.at(-1)).toMatchObject({ path: "/page", query: { site: "northwind.io", path: "app/pricing/page.tsx", range: "7d" }, tool: "get_page" });
+    expect((await tool("get_deploy_impact", {})).summary).toBe(impact.summary);
+    expect(calls.at(-1)).toMatchObject({ path: "/deploy-impact", tool: "get_deploy_impact" });
+    expect((await tool("list_regressions", {})).isError).toBe(true);
+    expect((await tool("list_regressions", { board: BOARD, range: "30d" })).summary).toBe(regs.summary);
+    expect(calls.at(-1)).toMatchObject({ path: "/regressions", query: { board: BOARD, range: "30d" }, tool: "list_regressions" });
+  });
+});

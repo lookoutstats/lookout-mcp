@@ -4,6 +4,584 @@
  */
 
 export interface paths {
+    "/v1/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    /** @description The site: its domain, id or Vercel project name. Optional when the workspace has one site */
+                    site?: string;
+                    /** @description A URL path such as /pricing, or a Next.js page file such as app/pricing/page.tsx */
+                    path: string;
+                    /** @description 7d (default) or 30d, in whole UTC days ending yesterday */
+                    range?: "7d" | "30d";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page of a site: visitors and change, rank, top 5 or not, goal events on this page, speed and the last production deploy */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The site's domain */
+                            site: string;
+                            /** @description The site's id */
+                            site_id?: string;
+                            /** @description The route (Next.js) or address the answer is about; null when a file couldn't be mapped */
+                            page: string | null;
+                            /** @description Why the file couldn't be mapped to a page (nothing is guessed) */
+                            error?: string;
+                            /**
+                             * @description Whether the page was matched as a route name or a URL address
+                             * @enum {string}
+                             */
+                            matched_as?: "route" | "address";
+                            /** @description The file the route was mapped from */
+                            file?: string;
+                            /** @description The whole UTC days counted */
+                            days?: {
+                                /** @description First UTC day, YYYY-MM-DD */
+                                from: string;
+                                /** @description Last UTC day, YYYY-MM-DD (inclusive) */
+                                to: string;
+                            };
+                            /** @description Visitors in the days */
+                            visitors?: number;
+                            /** @description Page views in the days */
+                            pageviews?: number;
+                            /** @description Visitors in as many days before */
+                            previous_visitors?: number;
+                            /** @description Visitors' change in percent (only with 30 visitors or more in both periods) */
+                            change_pct?: number | null;
+                            /**
+                             * @description up or down past its band (25% from 30 to 99 visitors, 10% from 100), else no_real_change; null under 30 visitors
+                             * @enum {string|null}
+                             */
+                            trend?: "up" | "down" | "no_real_change" | null;
+                            /** @description Why there is no trend */
+                            note?: string;
+                            /** @description The page's rank on the site by visitors (1 = busiest); null without visitors */
+                            rank?: number | null;
+                            /** @description One of the site's top 5 pages by visitors */
+                            is_top_page?: boolean;
+                            /** @description Only when the site has a goal */
+                            goal_events_on_this_page?: {
+                                /** @description The site's goal (a Vercel custom event) */
+                                event: string;
+                                /** @description Goal events on this page in the days (null when unknown) */
+                                count: number | null;
+                                /** @description Goal events on this page in the days before */
+                                previous: number | null;
+                            };
+                            /** @description The page's speed (Speed Insights, production) */
+                            speed?: {
+                                /** @description Largest Contentful Paint, p75, in ms */
+                                lcp_ms: number | null;
+                                /** @description Interaction to Next Paint, p75, in ms (null without interactions) */
+                                inp_ms: number | null;
+                                /** @description Cumulative Layout Shift, p75 */
+                                cls: number | null;
+                                /** @description Each metric's Core Web Vitals rating, as the Speed tab rates it */
+                                ratings: {
+                                    /** @description good, needs work or poor */
+                                    lcp?: string;
+                                    /** @description good, needs work or poor */
+                                    inp?: string;
+                                    /** @description good, needs work or poor */
+                                    cls?: string;
+                                };
+                                /**
+                                 * @description The A–D speed grade (as the app's), null under 50 page loads or without the three metrics
+                                 * @enum {string|null}
+                                 */
+                                grade: "A" | "B" | "C" | "D" | null;
+                                /**
+                                 * @description Phones, or desktop when phones have no samples
+                                 * @enum {string}
+                                 */
+                                device: "mobile" | "desktop";
+                                /** @description Page loads measured */
+                                samples: number;
+                            };
+                            /** @description The site's latest production deploy in the last 30 days */
+                            last_production_deploy?: {
+                                /** @description Vercel's deployment id */
+                                id: string;
+                                /** @description When it was created, ISO 8601 */
+                                at: string;
+                                /** @description The commit message's first line */
+                                message: string | null;
+                                /** @description The git branch */
+                                branch: string | null;
+                                /** @description The short commit sha */
+                                sha: string | null;
+                            } | null;
+                            /** @description One plain line to repeat to the user */
+                            summary: string;
+                        };
+                    };
+                };
+                /** @description No site given in a workspace with several */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing, invalid or revoked API key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such site */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Over 600 requests an hour per key; see Retry-After */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deploy-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The site: its domain, id or Vercel project name. Optional when the workspace has one site */
+                    site?: string;
+                    /** @description A deploy id (dpl_…), commit sha or branch; default the latest production deploy */
+                    deploy?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What a production deploy changed: the site verdict (24 hours) and each page's (7 days before and after) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The site's domain */
+                            site: string;
+                            /** @description The site's id */
+                            site_id?: string;
+                            /** @description The deploy judged; null when none was found */
+                            deploy: {
+                                /** @description Vercel's deployment id */
+                                id: string;
+                                /** @description When it was created, ISO 8601 */
+                                at: string;
+                                /** @description The commit message's first line */
+                                message: string | null;
+                                /** @description The git branch */
+                                branch: string | null;
+                                /** @description The short commit sha */
+                                sha: string | null;
+                            } | null;
+                            /** @description Whole days since the deploy */
+                            live_for_days?: number;
+                            /** @description The whole site: the 24 hours after the deploy against the same 24 hours a week earlier */
+                            site_verdict?: {
+                                /** @description What the site verdict compares */
+                                window: string;
+                                /**
+                                 * @description The site verdict; none when there were too few visitors or no figures a week earlier
+                                 * @enum {string}
+                                 */
+                                verdict: "better" | "worse" | "no_real_change" | "none" | "too_early";
+                                /** @description When the 24 hours are over (too_early), ISO 8601 */
+                                ask_again_at?: string;
+                                /** @description Why there is no verdict */
+                                reason?: string;
+                                /** @description Deploys within 24 hours of each other are judged together */
+                                deploys_in_group: number;
+                                /** @description Each figure, biggest change first */
+                                metrics: {
+                                    /** @description Visitors, Load time on phones, Pages per visit or Conversion */
+                                    metric: string;
+                                    /** @description The 24 hours a week earlier */
+                                    before: string;
+                                    /** @description The 24 hours after */
+                                    after: string;
+                                    /** @description The change, as text */
+                                    change: string;
+                                    /**
+                                     * @description Past its limit for the better or the worse, or not
+                                     * @enum {string}
+                                     */
+                                    direction: "better" | "worse" | "no_real_change";
+                                }[];
+                            };
+                            /** @description Per page: the 7 whole UTC days after the deploy against the 7 before */
+                            pages?: {
+                                /**
+                                 * @description too_early in the first whole day, early until day 7, then done
+                                 * @enum {string}
+                                 */
+                                state: "too_early" | "early" | "done";
+                                /** @description The numbers so far, with no verdict */
+                                early?: boolean;
+                                /** @description When the first page numbers are ready (too_early) */
+                                ask_again_at?: string;
+                                /** @description When the 7 days after are in and the page verdicts are given */
+                                verdict_ready_at?: string;
+                                /** @description The days compared, the deploy's own day left out */
+                                days?: {
+                                    /** @description The whole UTC days counted */
+                                    before: {
+                                        /** @description First UTC day, YYYY-MM-DD */
+                                        from: string;
+                                        /** @description Last UTC day, YYYY-MM-DD (inclusive) */
+                                        to: string;
+                                    };
+                                    /** @description The whole UTC days counted */
+                                    after: {
+                                        /** @description First UTC day, YYYY-MM-DD */
+                                        from: string;
+                                        /** @description Last UTC day, YYYY-MM-DD (inclusive) */
+                                        to: string;
+                                    };
+                                };
+                                /**
+                                 * @description Overall: worse if any page got worse, better if any got better
+                                 * @enum {string}
+                                 */
+                                verdict?: "better" | "worse" | "no_real_change" | "not_enough_data";
+                                /**
+                                 * @description Pages are routes (Next.js) or addresses
+                                 * @enum {string}
+                                 */
+                                matched_as?: "route" | "address";
+                                /** @description The busiest pages first, at most 15 */
+                                pages?: {
+                                    /** @description The route or address */
+                                    page: string;
+                                    /** @description Visitors per day, for reading */
+                                    visitors_per_day: {
+                                        /** @description Visitors a day before */
+                                        before: number;
+                                        /** @description Visitors a day after */
+                                        after: number;
+                                    };
+                                    /** @description Visitors before and after the deploy */
+                                    visitors: {
+                                        /** @description Visitors in the days before */
+                                        before: number;
+                                        /** @description Visitors in the days after */
+                                        after: number;
+                                        /** @description Change in percent (30 visitors or more on both sides) */
+                                        change_pct?: number | null;
+                                        /**
+                                         * @description Past its band or not
+                                         * @enum {string|null}
+                                         */
+                                        trend?: "up" | "down" | "no_real_change" | null;
+                                    };
+                                    /** @description Only when the site has a goal */
+                                    goal_events_on_this_page?: {
+                                        /** @description The site's goal */
+                                        event: string;
+                                        /** @description Goal events on this page before */
+                                        before: number | null;
+                                        /** @description Goal events on this page after */
+                                        after: number | null;
+                                        /** @description Change in percent (30 events or more on both sides) */
+                                        change_pct?: number | null;
+                                        /**
+                                         * @description Past the page's band or not
+                                         * @enum {string|null}
+                                         */
+                                        trend?: "up" | "down" | "no_real_change" | null;
+                                    };
+                                    /** @description Per-page speed (Speed Insights Plus only) */
+                                    speed?: {
+                                        /** @description Speed in the days before */
+                                        before: {
+                                            /** @description Largest Contentful Paint, p75, in ms */
+                                            lcp_ms: number | null;
+                                            /** @description Interaction to Next Paint, p75, in ms (null without interactions) */
+                                            inp_ms: number | null;
+                                            /** @description Cumulative Layout Shift, p75 */
+                                            cls: number | null;
+                                            /** @description Each metric's Core Web Vitals rating, as the Speed tab rates it */
+                                            ratings: {
+                                                /** @description good, needs work or poor */
+                                                lcp?: string;
+                                                /** @description good, needs work or poor */
+                                                inp?: string;
+                                                /** @description good, needs work or poor */
+                                                cls?: string;
+                                            };
+                                            /**
+                                             * @description The A–D speed grade (as the app's), null under 50 page loads or without the three metrics
+                                             * @enum {string|null}
+                                             */
+                                            grade: "A" | "B" | "C" | "D" | null;
+                                            /**
+                                             * @description Phones, or desktop when phones have no samples
+                                             * @enum {string}
+                                             */
+                                            device: "mobile" | "desktop";
+                                            /** @description Page loads measured */
+                                            samples: number;
+                                        } | null;
+                                        /** @description Speed in the days after */
+                                        after: {
+                                            /** @description Largest Contentful Paint, p75, in ms */
+                                            lcp_ms: number | null;
+                                            /** @description Interaction to Next Paint, p75, in ms (null without interactions) */
+                                            inp_ms: number | null;
+                                            /** @description Cumulative Layout Shift, p75 */
+                                            cls: number | null;
+                                            /** @description Each metric's Core Web Vitals rating, as the Speed tab rates it */
+                                            ratings: {
+                                                /** @description good, needs work or poor */
+                                                lcp?: string;
+                                                /** @description good, needs work or poor */
+                                                inp?: string;
+                                                /** @description good, needs work or poor */
+                                                cls?: string;
+                                            };
+                                            /**
+                                             * @description The A–D speed grade (as the app's), null under 50 page loads or without the three metrics
+                                             * @enum {string|null}
+                                             */
+                                            grade: "A" | "B" | "C" | "D" | null;
+                                            /**
+                                             * @description Phones, or desktop when phones have no samples
+                                             * @enum {string}
+                                             */
+                                            device: "mobile" | "desktop";
+                                            /** @description Page loads measured */
+                                            samples: number;
+                                        } | null;
+                                        /**
+                                         * @description The grade went up (better), down (worse) or stayed
+                                         * @enum {string}
+                                         */
+                                        grade_change?: "better" | "worse" | "no_real_change";
+                                    };
+                                    /**
+                                     * @description The page's verdict; null while early; not_enough_data under 30 visitors
+                                     * @enum {string|null}
+                                     */
+                                    verdict: "better" | "worse" | "no_real_change" | "not_enough_data" | null;
+                                }[];
+                                /** @description Pages left out of the list */
+                                more_pages?: number;
+                            };
+                            /** @description One plain line to repeat to the user */
+                            summary: string;
+                        };
+                    };
+                };
+                /** @description No site given in a workspace with several */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing, invalid or revoked API key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such site */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Over 600 requests an hour per key; see Retry-After */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/regressions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    /** @description A board's id or exact name */
+                    board?: string;
+                    /** @description The site: its domain, id or Vercel project name. Optional when the workspace has one site */
+                    site?: string;
+                    /** @description 24h (yesterday), 7d (default) or 30d, in whole UTC days */
+                    range?: "24h" | "7d" | "30d";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Pages and sites that got worse, ranked by visitors affected */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The board or site checked */
+                            scope: string;
+                            /** @description The range */
+                            range: string;
+                            /** @description The days checked, and the days they are compared with */
+                            days?: {
+                                /** @description First UTC day */
+                                from: string;
+                                /** @description Last UTC day */
+                                to: string;
+                                /** @description The whole UTC days counted */
+                                against: {
+                                    /** @description First UTC day, YYYY-MM-DD */
+                                    from: string;
+                                    /** @description Last UTC day, YYYY-MM-DD (inclusive) */
+                                    to: string;
+                                };
+                            };
+                            /** @description What counts as a regression */
+                            rule?: string;
+                            /** @description Biggest first, at most 30 */
+                            regressions: {
+                                /**
+                                 * @description A whole site or one page
+                                 * @enum {string}
+                                 */
+                                kind: "site" | "page";
+                                /** @description The site's domain */
+                                site: string;
+                                /** @description The route or address (pages only) */
+                                page?: string;
+                                /** @description Visitors in the earlier period */
+                                visitors_before: number;
+                                /** @description Visitors in the later period */
+                                visitors_after: number;
+                                /** @description Visitors' change in percent */
+                                change_pct: number | null;
+                                /** @description A lower speed grade */
+                                speed_grade?: {
+                                    /**
+                                     * @description Grade before
+                                     * @enum {string}
+                                     */
+                                    before: "A" | "B" | "C" | "D";
+                                    /**
+                                     * @description Grade after
+                                     * @enum {string}
+                                     */
+                                    after: "A" | "B" | "C" | "D";
+                                };
+                                /** @description What got worse */
+                                why: string;
+                                /** @description Visitors lost, or for a slower page the visitors who saw it */
+                                visitors_affected: number;
+                            }[];
+                            /** @description On a board with more than 5 sites, the sites whose pages were read */
+                            pages_checked_on?: string[];
+                            /** @description Sites that couldn't be read just now */
+                            unavailable?: string[];
+                            /** @description One plain line to repeat to the user */
+                            summary: string;
+                        };
+                    };
+                };
+                /** @description Neither board nor site given */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing, invalid or revoked API key */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such board or site */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Over 600 requests an hour per key; see Retry-After */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/boards": {
         parameters: {
             query?: never;
